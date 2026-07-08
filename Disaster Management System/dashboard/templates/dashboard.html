@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>IoT Smart Disaster Management System</title>
+ <meta name="description" content="Real-time IoT disaster monitoring dashboard with live sensor data visualization">
+ 
+ <!-- Chart.js CDN for real-time data visualization -->
+ <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+ <!-- Google Fonts -->
+ <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+ 
+ <style>
+  /* ── CSS Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  :root {
+   --bg-primary: #0a0e1a;
+   --bg-secondary: #111827;
+   --bg-card: #1a2035;
+   --bg-card-hover: #1f2847;
+   --border: #2a3555;
+   --text-primary: #e2e8f0;
+   --text-secondary: #94a3b8;
+   --text-muted: #64748b;
+   --accent-blue: #3b82f6;
+   --accent-cyan: #06b6d4;
+   --accent-purple: #8b5cf6;
+   --accent-pink: #ec4899;
+   --alert-fire: #ef4444;
+   --alert-gas: #f59e0b;
+   --alert-flood: #3b82f6;
+   --alert-quake: #8b5cf6;
+   --success: #10b981;
+   --glow-blue: rgba(59, 130, 246, 0.15);
+   --glow-red: rgba(239, 68, 68, 0.2);
+  }
+
+  body {
+   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+   background: var(--bg-primary);
+   color: var(--text-primary);
+   line-height: 1.6;
+   min-height: 100vh;
+   overflow-x: hidden;
+  }
+
+  /* ── Animated Background ── */
+  body::before {
+   content: '';
+   position: fixed;
+   top: 0; left: 0;
+   width: 100%; height: 100%;
+   background: 
+    radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(139, 92, 246, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(6, 182, 212, 0.05) 0%, transparent 50%);
+   pointer-events: none;
+   z-index: 0;
+  }
+
+  /* ── Header ── */
+  .header {
+   position: relative;
+   z-index: 1;
+   padding: 20px 30px;
+   background: linear-gradient(135deg, rgba(26, 32, 53, 0.95), rgba(17, 24, 39, 0.98));
+   border-bottom: 1px solid var(--border);
+   backdrop-filter: blur(20px);
+  }
+
+  .header-content {
+   max-width: 1400px;
+   margin: 0 auto;
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   flex-wrap: wrap;
+   gap: 15px;
+  }
+
+  .header h1 {
+   font-size: 1.6rem;
+   font-weight: 800;
+   background: linear-gradient(135deg, #3b82f6, #06b6d4, #8b5cf6);
+   -webkit-background-clip: text;
+   -webkit-text-fill-color: transparent;
+   background-clip: text;
+   letter-spacing: -0.5px;
+  }
+
+  .header h1 span {
+   font-weight: 400;
+   opacity: 0.8;
+  }
+
+  /* ── Status Bar ── */
+  .status-bar {
+   display: flex;
+   gap: 20px;
+   align-items: center;
+   flex-wrap: wrap;
+  }
+
+  .status-item {
+   display: flex;
+   align-items: center;
+   gap: 8px;
+   padding: 6px 14px;
+   background: rgba(255,255,255,0.04);
+   border: 1px solid var(--border);
+   border-radius: 20px;
+   font-size: 0.8rem;
+   font-weight: 500;
+  }
+
+  /* ── Stats Cards Row ── */
+  .stats-row {
+   position: relative;
+   z-index: 1;
+   max-width: 1400px;
+   margin: 20px auto;
+   padding: 0 30px;
+   display: grid;
+   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+   gap: 15px;
+  }
+
+  .stat-card {
+   background: linear-gradient(135deg, var(--bg-card), var(--bg-secondary));
+   border: 1px solid var(--border);
+   border-radius: 14px;
+   padding: 18px 20px;
+   display: flex;
+   align-items: center;
+   gap: 14px;
+   transition: all 0.3s ease;
+  }
+
+  .stat-card:hover {
+   transform: translateY(-2px);
+   border-color: var(--accent-blue);
+   box-shadow: 0 8px 25px rgba(59, 130, 246, 0.1);
+  }
+
+  .stat-info h3 {
+   font-size: 0.7rem;
+   font-weight: 600;
+   text-transform: uppercase;
+   letter-spacing: 1px;
+   color: var(--text-muted);
+  }
+
+  .stat-value {
+   font-size: 1.5rem;
+   font-weight: 700;
+   color: var(--text-primary);
+  }
+
+  .stat-unit {
+   font-size: 0.75rem;
+   color: var(--text-secondary);
+   font-weight: 400;
+  }
+
+  /* ── Architecture Banner ── */
+  .arch-banner {
+   position: relative;
+   z-index: 1;
+   max-width: 1400px;
+   margin: 15px auto;
+   padding: 0 30px;
+  }
+
+  .arch-flow {
+   background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(139, 92, 246, 0.06));
+   border: 1px solid var(--border);
+   border-radius: 12px;
+   padding: 14px 20px;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   gap: 8px;
+   flex-wrap: wrap;
+   font-size: 0.78rem;
+   font-weight: 500;
+   color: var(--text-secondary);
+  }
+
+  .arch-node {
+   padding: 5px 12px;
+   background: rgba(59, 130, 246, 0.12);
+   border: 1px solid rgba(59, 130, 246, 0.25);
+   border-radius: 6px;
+   color: var(--accent-cyan);
+   font-weight: 600;
+   white-space: nowrap;
+  }
+
+  .arch-arrow {
+   color: var(--text-muted);
+   font-size: 1rem;
+  }
+
+  /* ── Main Grid ── */
+  .main-grid {
+   position: relative;
+   z-index: 1;
+   max-width: 1400px;
+   margin: 20px auto;
+   padding: 0 30px 30px;
+   display: grid;
+   grid-template-columns: 1fr 1fr;
+   gap: 18px;
+  }
+
+  /* ── Chart Cards ── */
+  .chart-card {
+   background: linear-gradient(135deg, var(--bg-card), var(--bg-secondary));
+   border: 1px solid var(--border);
+   border-radius: 16px;
+   padding: 20px;
+   transition: all 0.3s ease;
+  }
+
+  .chart-card:hover {
+   border-color: rgba(59, 130, 246, 0.3);
+   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  }
+
+  .chart-header {
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   margin-bottom: 14px;
+  }
+
+  .chart-title {
+   display: flex;
+   align-items: center;
+   gap: 10px;
+  }
+
+  .chart-title h3 {
+   font-size: 0.95rem;
+   font-weight: 600;
+  }
+
+  .chart-badge {
+   padding: 3px 10px;
+   border-radius: 20px;
+   font-size: 0.65rem;
+   font-weight: 700;
+   text-transform: uppercase;
+   letter-spacing: 0.5px;
+  }
+
+  .badge-normal {
+   background: rgba(16, 185, 129, 0.15);
+   color: #34d399;
+   border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+
+  .badge-alert {
+   background: rgba(239, 68, 68, 0.15);
+   color: #f87171;
+   border: 1px solid rgba(239, 68, 68, 0.3);
+   animation: alertPulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes alertPulse {
+   0%, 100% { opacity: 1; }
+   50% { opacity: 0.6; }
+  }
+
+  .chart-threshold {
+   font-size: 0.7rem;
+   color: var(--text-muted);
+   font-weight: 500;
+  }
+
+  .chart-container {
+   position: relative;
+   height: 200px;
+  }
+
+  /* ── Alerts Panel ── */
+  .alerts-section {
+   position: relative;
+   z-index: 1;
+   max-width: 1400px;
+   margin: 0 auto 30px;
+   padding: 0 30px;
+  }
+
+  .alerts-panel {
+   background: linear-gradient(135deg, var(--bg-card), var(--bg-secondary));
+   border: 1px solid var(--border);
+   border-radius: 16px;
+   padding: 20px;
+  }
+
+  .alerts-header {
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   margin-bottom: 15px;
+  }
+
+  .alerts-header h3 {
+   font-size: 1rem;
+   font-weight: 700;
+   display: flex;
+   align-items: center;
+   gap: 8px;
+  }
+
+  .alert-count-badge {
+   background: var(--alert-fire);
+   color: white;
+   padding: 2px 10px;
+   border-radius: 20px;
+   font-size: 0.7rem;
+   font-weight: 700;
+   min-width: 24px;
+   text-align: center;
+  }
+
+  .alerts-list {
+   max-height: 250px;
+   overflow-y: auto;
+   display: flex;
+   flex-direction: column;
+   gap: 8px;
+  }
+
+  .alerts-list::-webkit-scrollbar { width: 6px; }
+  .alerts-list::-webkit-scrollbar-track { background: var(--bg-primary); border-radius: 3px; }
+  .alerts-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .alert-item {
+   display: flex;
+   align-items: center;
+   gap: 12px;
+   padding: 12px 16px;
+   border-radius: 10px;
+   border-left: 3px solid;
+   font-size: 0.82rem;
+   transition: background 0.2s;
+  }
+
+  .alert-item:hover { background: rgba(255,255,255,0.03); }
+  .alert-item.fire { background: rgba(239, 68, 68, 0.06); border-color: var(--alert-fire); }
+  .alert-item.gas { background: rgba(245, 158, 11, 0.06); border-color: var(--alert-gas); }
+  .alert-item.flood { background: rgba(59, 130, 246, 0.06); border-color: var(--alert-flood); }
+  .alert-item.earthquake { background: rgba(139, 92, 246, 0.06); border-color: var(--alert-quake); }
+
+  .alert-content { flex: 1; }
+  .alert-content strong { font-weight: 600; color: var(--text-primary); }
+  .alert-content p { color: var(--text-secondary); font-size: 0.75rem; margin-top: 2px; }
+
+  .alert-time {
+   font-size: 0.7rem;
+   color: var(--text-muted);
+   white-space: nowrap;
+  }
+
+  .alert-severity {
+   padding: 2px 8px;
+   border-radius: 4px;
+   font-size: 0.6rem;
+   font-weight: 700;
+   text-transform: uppercase;
+  }
+
+  .no-alerts {
+   text-align: center;
+   padding: 30px;
+   color: var(--text-muted);
+   font-size: 0.85rem;
+  }
+
+  /* ── Device Info Cards ── */
+  .devices-section {
+   position: relative;
+   z-index: 1;
+   max-width: 1400px;
+   margin: 15px auto;
+   padding: 0 30px;
+  }
+
+  .devices-header {
+   display: flex;
+   align-items: center;
+   gap: 10px;
+   margin-bottom: 12px;
+  }
+
+  .devices-header h3 {
+   font-size: 0.95rem;
+   font-weight: 700;
+   color: var(--text-primary);
+  }
+
+  .devices-header .device-count {
+   background: var(--accent-cyan);
+   color: #0a0e1a;
+   padding: 2px 10px;
+   border-radius: 20px;
+   font-size: 0.65rem;
+   font-weight: 700;
+  }
+
+  .devices-grid {
+   display: grid;
+   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+   gap: 12px;
+  }
+
+  .device-card {
+   background: linear-gradient(135deg, var(--bg-card), var(--bg-secondary));
+   border: 1px solid var(--border);
+   border-radius: 14px;
+   padding: 16px 18px;
+   transition: all 0.3s ease;
+   position: relative;
+   overflow: hidden;
+  }
+
+  .device-card::before {
+   content: '';
+   position: absolute;
+   top: 0; left: 0;
+   width: 3px; height: 100%;
+  }
+
+  .device-card.temp-device::before { background: linear-gradient(180deg, #ef4444, #dc2626); }
+  .device-card.smoke-device::before { background: linear-gradient(180deg, #f59e0b, #d97706); }
+  .device-card.water-device::before { background: linear-gradient(180deg, #3b82f6, #2563eb); }
+  .device-card.vibration-device::before { background: linear-gradient(180deg, #8b5cf6, #7c3aed); }
+
+  .device-card:hover {
+   transform: translateY(-2px);
+   border-color: rgba(6, 182, 212, 0.4);
+   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  }
+
+  .device-card-header {
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   margin-bottom: 10px;
+  }
+
+  .device-id-badge {
+   font-family: 'Courier New', monospace;
+   font-size: 0.8rem;
+   font-weight: 700;
+   color: var(--accent-cyan);
+   background: rgba(6, 182, 212, 0.1);
+   border: 1px solid rgba(6, 182, 212, 0.25);
+   padding: 3px 10px;
+   border-radius: 6px;
+   letter-spacing: 0.5px;
+  }
+
+  .device-status {
+   display: flex;
+   align-items: center;
+   gap: 5px;
+   font-size: 0.68rem;
+   font-weight: 600;
+   text-transform: uppercase;
+   letter-spacing: 0.5px;
+  }
+
+  .device-status.online { color: var(--success); }
+
+  .device-meta-grid {
+   display: grid;
+   grid-template-columns: 1fr 1fr;
+   gap: 6px;
+  }
+
+  .device-meta-item {
+   display: flex;
+   flex-direction: column;
+   gap: 1px;
+  }
+
+  .device-meta-item.full-width {
+   grid-column: 1 / -1;
+  }
+
+  .device-meta-label {
+   font-size: 0.6rem;
+   font-weight: 600;
+   text-transform: uppercase;
+   letter-spacing: 0.8px;
+   color: var(--text-muted);
+  }
+
+  .device-meta-value {
+   font-size: 0.78rem;
+   font-weight: 500;
+   color: var(--text-secondary);
+  }
+
+  .device-meta-value.monospace {
+   font-family: 'Courier New', monospace;
+   color: var(--accent-blue);
+  }
+
+  /* ── Footer ── */
+  .footer {
+   position: relative;
+   z-index: 1;
+   text-align: center;
+   padding: 20px;
+   color: var(--text-muted);
+   font-size: 0.72rem;
+   border-top: 1px solid var(--border);
+  }
+
+  /* ── Responsive Design ── */
+  @media (max-width: 900px) {
+   .main-grid { grid-template-columns: 1fr; }
+   .header h1 { font-size: 1.2rem; }
+   .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 500px) {
+   .stats-row { grid-template-columns: 1fr; }
+   .header-content { flex-direction: column; text-align: center; }
+   .arch-flow { font-size: 0.7rem; }
+  }
+ </style>
+</head>
+<body>
+
+ <!-- ══════════════════════════════════════════════════════════════════
+   HEADER SECTION - System title and live status indicators
+   ══════════════════════════════════════════════════════════════════ -->
+ <header class="header">
+  <div class="header-content">
+   <h1>IoT Smart Disaster Management <span>| Dashboard</span></h1>
+   <div class="status-bar">
+    <div class="status-item">
+     <span>Live Monitoring</span>
+    </div>
+    <div class="status-item">
+     <span id="cloudMode">{{ stats.mode }}</span>
+    </div>
+    <div class="status-item">
+      <span>Refresh: 2s</span>
+    </div>
+   </div>
+  </div>
+ </header>
+
+ <!-- ══════════════════════════════════════════════════════════════════
+   LIVE SENSOR STATS - Current readings for all four sensors
+   ══════════════════════════════════════════════════════════════════ -->
+ <section class="stats-row">
+  <div class="stat-card">
+   <div class="stat-info">
+    <h3>Temperature</h3>
+    <div><span class="stat-value" id="tempValue">--</span> <span class="stat-unit">°C</span></div>
+   </div>
+  </div>
+  <div class="stat-card">
+   <div class="stat-info">
+    <h3>Smoke Level</h3>
+    <div><span class="stat-value" id="smokeValue">--</span> <span class="stat-unit">PPM</span></div>
+   </div>
+  </div>
+  <div class="stat-card">
+   <div class="stat-icon water"></div>
+   <div class="stat-info">
+    <h3>Water Level</h3>
+    <div><span class="stat-value" id="waterValue">--</span> <span class="stat-unit">%</span></div>
+   </div>
+  </div>
+  <div class="stat-card">
+   <div class="stat-icon quake"></div>
+   <div class="stat-info">
+    <h3>Vibration</h3>
+    <div><span class="stat-value" id="vibrationValue">--</span> <span class="stat-unit">Richter</span></div>
+   </div>
+  </div>
+ </section>
+
+ <!-- ══════════════════════════════════════════════════════════════════
+   ARCHITECTURE FLOW - Visual representation of the system pipeline
+   ══════════════════════════════════════════════════════════════════ -->
+ <section class="arch-banner">
+  <div class="arch-flow">
+   <span class="arch-node"> Simulated Sensors</span>
+   <span class="arch-arrow">→</span>
+   <span class="arch-node"> Python IoT Simulator</span>
+   <span class="arch-arrow">→</span>
+   <span class="arch-node"> Google Cloud Platform</span>
+   <span class="arch-arrow">→</span>
+   <span class="arch-node"> Cloud Database</span>
+   <span class="arch-arrow">→</span>
+   <span class="arch-node"> Dashboard</span>
+   <span class="arch-arrow">→</span>
+   <span class="arch-node"> Disaster Alerts</span>
+  </div>
+ </section>
+
+ <!-- ══════════════════════════════════════════════════════════════════
+   CONNECTED IoT DEVICES - Shows device IDs, hardware, locations,
+   protocols, and IPs — tells you WHERE data is coming from
+   ══════════════════════════════════════════════════════════════════ -->
+ <section class="devices-section">
+  <div class="devices-header">
+   <h3> Connected IoT Devices</h3>
+   <span class="device-count">4 ONLINE</span>
+  </div>
+  <div class="devices-grid" id="devicesGrid">
+   <!-- Populated dynamically by JavaScript from /api/device-info -->
+  </div>
+ </section>
+
+ <!-- ══════════════════════════════════════════════════════════════════
+   REAL-TIME CHARTS - Four Chart.js graphs for each sensor type
+   ══════════════════════════════════════════════════════════════════ -->
+ <section class="main-grid">
+  <!-- Temperature Chart -->
+  <div class="chart-card">
+   <div class="chart-header">
+    <div class="chart-title">
+     <span></span>
+     <h3>Temperature Monitoring</h3>
+     <span class="chart-badge badge-normal" id="tempBadge">NORMAL</span>
+    </div>
+    <span class="chart-threshold">Threshold: 60°C</span>
+   </div>
+   <div class="chart-container">
+    <canvas id="tempChart"></canvas>
+   </div>
+  </div>
+
+  <!-- Smoke/Gas Chart -->
+  <div class="chart-card">
+   <div class="chart-header">
+    <div class="chart-title">
+     <span></span>
+     <h3>Smoke/Gas Level Monitoring</h3>
+     <span class="chart-badge badge-normal" id="smokeBadge">NORMAL</span>
+    </div>
+    <span class="chart-threshold">Threshold: 300 PPM</span>
+   </div>
+   <div class="chart-container">
+    <canvas id="smokeChart"></canvas>
+   </div>
+  </div>
+
+  <!-- Water Level Chart -->
+  <div class="chart-card">
+   <div class="chart-header">
+    <div class="chart-title">
+     <span></span>
+     <h3>Water Level Monitoring</h3>
+     <span class="chart-badge badge-normal" id="waterBadge">NORMAL</span>
+    </div>
+    <span class="chart-threshold">Threshold: 80%</span>
+   </div>
+   <div class="chart-container">
+    <canvas id="waterChart"></canvas>
+   </div>
+  </div>
+
+  <!-- Vibration/Earthquake Chart -->
+  <div class="chart-card">
+   <div class="chart-header">
+    <div class="chart-title">
+     <span></span>
+     <h3>Vibration / Seismic Activity</h3>
+     <span class="chart-badge badge-normal" id="vibrationBadge">NORMAL</span>
+    </div>
+    <span class="chart-threshold">Threshold: 7.0 Richter</span>
+   </div>
+   <div class="chart-container">
+    <canvas id="vibrationChart"></canvas>
+   </div>
+  </div>
+ </section>
+
+ <!-- ══════════════════════════════════════════════════════════════════
+   ALERTS PANEL - Displays disaster alerts when thresholds exceeded
+   ══════════════════════════════════════════════════════════════════ -->
+ <section class="alerts-section">
+  <div class="alerts-panel">
+   <div class="alerts-header">
+    <h3> Disaster Alerts <span class="alert-count-badge" id="alertCount">0</span></h3>
+   </div>
+   <div class="alerts-list" id="alertsList">
+    <div class="no-alerts">
+     All systems operating within normal parameters. Monitoring...
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <!-- ══════════════════════════════════════════════════════════════════ -->
+ <footer class="footer">
+  IoT Smart Disaster Management System &copy; 2026 | Cloud Computing Lab Project |
+  Sensor data refreshes every 2 seconds
+ </footer>
+
+ <!-- ══════════════════════════════════════════════════════════════════
+   JAVASCRIPT - Chart.js initialization and real-time data fetching
+   
+   HOW THE DASHBOARD WORKS:
+   1. On page load, we create four Chart.js line charts
+   2. Every 2 seconds, we fetch new data from the Flask API
+   3. Charts are updated in-place with the latest sensor readings
+   4. Alerts are fetched and displayed when thresholds are exceeded
+   ══════════════════════════════════════════════════════════════════ -->
+ <script>
+  // ── Chart.js Global Configuration ──
+  Chart.defaults.color = '#94a3b8';
+  Chart.defaults.borderColor = 'rgba(42, 53, 85, 0.5)';
+  Chart.defaults.font.family = "'Inter', sans-serif";
+  Chart.defaults.font.size = 11;
+
+  /**
+   * Create a real-time line chart with gradient fill.
+   * Each chart shows sensor readings over time with a threshold line.
+   */
+  function createChart(canvasId, label, borderColor, bgColorStart, bgColorEnd, thresholdValue) {
+   const ctx = document.getElementById(canvasId).getContext('2d');
+   
+   // Create gradient fill for the chart area
+   const gradient = ctx.createLinearGradient(0, 0, 0, 200);
+   gradient.addColorStop(0, bgColorStart);
+   gradient.addColorStop(1, bgColorEnd);
+
+   return new Chart(ctx, {
+    type: 'line',
+    data: {
+     labels: [],
+     datasets: [
+      {
+       label: label,
+       data: [],
+       borderColor: borderColor,
+       backgroundColor: gradient,
+       borderWidth: 2.5,
+       fill: true,
+       tension: 0.4,  // Smooth curves
+       pointRadius: 0,  // Hide dots for cleaner look
+       pointHoverRadius: 5,
+       pointHoverBackgroundColor: borderColor,
+      },
+      {
+       // Threshold reference line
+       label: 'Threshold',
+       data: [],
+       borderColor: 'rgba(239, 68, 68, 0.6)',
+       borderWidth: 1.5,
+       borderDash: [6, 4],
+       fill: false,
+       pointRadius: 0,
+       tension: 0,
+      }
+     ]
+    },
+    options: {
+     responsive: true,
+     maintainAspectRatio: false,
+     animation: { duration: 600, easing: 'easeOutQuart' },
+     interaction: {
+      intersect: false,
+      mode: 'index'
+     },
+     plugins: {
+      legend: { display: false },
+      tooltip: {
+       backgroundColor: 'rgba(17, 24, 39, 0.95)',
+       titleColor: '#e2e8f0',
+       bodyColor: '#94a3b8',
+       borderColor: 'rgba(42, 53, 85, 0.8)',
+       borderWidth: 1,
+       cornerRadius: 8,
+       padding: 10,
+      }
+     },
+     scales: {
+      x: {
+       display: true,
+       grid: { display: false },
+       ticks: { 
+        maxTicksLimit: 8,
+        maxRotation: 0,
+        font: { size: 9 }
+       }
+      },
+      y: {
+       display: true,
+       grid: {
+        color: 'rgba(42, 53, 85, 0.3)',
+        drawBorder: false
+       },
+       ticks: { font: { size: 10 } }
+      }
+     }
+    },
+    _thresholdValue: thresholdValue
+   });
+  }
+
+  // ── Initialize all four charts ──
+  const tempChart = createChart('tempChart', 'Temperature (°C)',
+   '#ef4444', 'rgba(239, 68, 68, 0.2)', 'rgba(239, 68, 68, 0.01)', 60);
+  
+  const smokeChart = createChart('smokeChart', 'Smoke Level (PPM)',
+   '#f59e0b', 'rgba(245, 158, 11, 0.2)', 'rgba(245, 158, 11, 0.01)', 300);
+  
+  const waterChart = createChart('waterChart', 'Water Level (%)',
+   '#3b82f6', 'rgba(59, 130, 246, 0.2)', 'rgba(59, 130, 246, 0.01)', 80);
+  
+  const vibrationChart = createChart('vibrationChart', 'Vibration (Richter)',
+   '#8b5cf6', 'rgba(139, 92, 246, 0.2)', 'rgba(139, 92, 246, 0.01)', 7);
+
+  /**
+   * Update a chart with new sensor data from the API.
+   * @param {Chart} chart - Chart.js instance
+   * @param {Array} data - Array of sensor readings
+   * @param {string} badgeId - ID of the status badge element
+   */
+  function updateChart(chart, data, badgeId) {
+   if (!data || data.length === 0) return;
+
+   const labels = data.map(d => {
+    const ts = d.timestamp || '';
+    // Extract HH:MM:SS from ISO timestamp
+    return ts.split('T')[1] ? ts.split('T')[1].substring(0, 8) : '';
+   });
+   const values = data.map(d => d.value);
+   const threshold = chart.config._thresholdValue;
+
+   // Update main data
+   chart.data.labels = labels;
+   chart.data.datasets[0].data = values;
+   // Update threshold line (constant value across all points)
+   chart.data.datasets[1].data = new Array(labels.length).fill(threshold);
+   chart.update('none'); // 'none' mode for smoother updates
+
+   // Update the status badge
+   const latestValue = values[values.length - 1];
+   const badge = document.getElementById(badgeId);
+   if (latestValue > threshold) {
+    badge.textContent = 'ALERT';
+    badge.className = 'chart-badge badge-alert';
+   } else {
+    badge.textContent = 'NORMAL';
+    badge.className = 'chart-badge badge-normal';
+   }
+  }
+
+  /**
+   * Format an alert's sensor type into a CSS class name.
+   */
+  function getAlertClass(sensorType) {
+   const map = {
+    'temperature': 'fire',
+    'smoke': 'gas',
+    'water_level': 'flood',
+    'vibration': 'earthquake'
+   };
+   return map[sensorType] || 'fire';
+  }
+
+  /**
+   * Get the appropriate icon for an alert type.
+   */
+  function getAlertIcon(sensorType) {
+   const map = {
+    'temperature': '',
+    'smoke': '',
+    'water_level': '',
+    'vibration': ''
+   };
+   return map[sensorType] || '';
+  }
+
+  /**
+   * Format ISO timestamp to a readable time string.
+   */
+  function formatTime(timestamp) {
+   if (!timestamp) return '';
+   try {
+    const date = new Date(timestamp);
+    return date.toLocaleTimeString();
+   } catch { return timestamp; }
+  }
+
+  /**
+   * Fetch latest sensor data from the API and update all charts.
+   * This function runs every 2 seconds to maintain real-time display.
+   */
+  async function fetchSensorData() {
+   try {
+    const response = await fetch('/api/sensor-data');
+    const data = await response.json();
+
+    // Update each chart with its corresponding sensor data
+    updateChart(tempChart, data.temperature, 'tempBadge');
+    updateChart(smokeChart, data.smoke, 'smokeBadge');
+    updateChart(waterChart, data.water_level, 'waterBadge');
+    updateChart(vibrationChart, data.vibration, 'vibrationBadge');
+
+    // Update the live stat values in the header cards
+    if (data.temperature && data.temperature.length > 0) {
+     document.getElementById('tempValue').textContent = 
+      data.temperature[data.temperature.length - 1].value;
+    }
+    if (data.smoke && data.smoke.length > 0) {
+     document.getElementById('smokeValue').textContent = 
+      data.smoke[data.smoke.length - 1].value;
+    }
+    if (data.water_level && data.water_level.length > 0) {
+     document.getElementById('waterValue').textContent = 
+      data.water_level[data.water_level.length - 1].value;
+    }
+    if (data.vibration && data.vibration.length > 0) {
+     document.getElementById('vibrationValue').textContent = 
+      data.vibration[data.vibration.length - 1].value;
+    }
+   } catch (error) {
+    console.error('Error fetching sensor data:', error);
+   }
+  }
+
+  /**
+   * Fetch recent disaster alerts and update the alerts panel.
+   */
+  async function fetchAlerts() {
+   try {
+    const response = await fetch('/api/alerts');
+    const alerts = await response.json();
+
+    const alertsList = document.getElementById('alertsList');
+    const alertCount = document.getElementById('alertCount');
+    alertCount.textContent = alerts.length;
+
+    if (alerts.length === 0) {
+     alertsList.innerHTML = `
+      <div class="no-alerts">
+       All systems operating within normal parameters. Monitoring...
+      </div>`;
+     return;
+    }
+
+    // Build alert items HTML
+    alertsList.innerHTML = alerts.map(alert => `
+     <div class="alert-item ${getAlertClass(alert.sensor_type)}">
+      <div class="alert-content">
+       <strong>${alert.alert_type || 'Alert'}</strong>
+       <p>${alert.message || ''} — Value: ${alert.value} ${alert.unit || ''} (Threshold: ${alert.threshold})</p>
+      </div>
+      <span class="alert-time">${formatTime(alert.timestamp)}</span>
+     </div>
+    `).join('');
+   } catch (error) {
+    console.error('Error fetching alerts:', error);
+   }
+  }
+
+  /**
+   * Fetch device metadata and build the Connected Devices section.
+   * This shows exactly which sensor is generating data, its ID,
+   * hardware model, physical location, protocol, and IP address.
+   */
+  async function fetchDeviceInfo() {
+   try {
+    const response = await fetch('/api/device-info');
+    const devices = await response.json();
+    const grid = document.getElementById('devicesGrid');
+
+    const sensorIcons = {
+     'temperature': '',
+     'smoke': '',
+     'water_level': '',
+     'vibration': ''
+    };
+
+    const cardClasses = {
+     'temperature': 'temp-device',
+     'smoke': 'smoke-device',
+     'water_level': 'water-device',
+     'vibration': 'vibration-device'
+    };
+
+    grid.innerHTML = Object.entries(devices).map(([key, dev]) => `
+     <div class="device-card ${cardClasses[key] || ''}">
+      <div class="device-card-header">
+       <span class="device-id-badge">${sensorIcons[key] || ''} ${dev.device_id}</span>
+       <span class="device-status online">
+        ${dev.status}
+       </span>
+      </div>
+      <div class="device-meta-grid">
+       <div class="device-meta-item full-width">
+        <span class="device-meta-label">Hardware</span>
+        <span class="device-meta-value">${dev.hardware}</span>
+       </div>
+       <div class="device-meta-item full-width">
+        <span class="device-meta-label">Location</span>
+        <span class="device-meta-value">${dev.location}</span>
+       </div>
+       <div class="device-meta-item">
+        <span class="device-meta-label">Protocol</span>
+        <span class="device-meta-value">${dev.protocol}</span>
+       </div>
+       <div class="device-meta-item">
+        <span class="device-meta-label">IP Address</span>
+        <span class="device-meta-value monospace">${dev.ip_address}</span>
+       </div>
+      </div>
+     </div>
+    `).join('');
+   } catch (error) {
+    console.error('Error fetching device info:', error);
+   }
+  }
+
+  // ── Start real-time data polling ──
+  // Fetch device info once on page load (static metadata)
+  fetchDeviceInfo();
+  // Fetch data immediately on page load, then every 2 seconds
+  fetchSensorData();
+  fetchAlerts();
+  setInterval(fetchSensorData, 2000);
+  setInterval(fetchAlerts, 3000);
+ </script>
+</body>
+</html>
